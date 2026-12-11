@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Generator Dokumen DPKP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1a1f24;--mu:#5c6672;--ln:#d9dee4;--ac:#0b6e4f;--ob:#fff;--in:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#121518;--card:#1b2025;--tx:#e8ecef;--mu:#9aa5b0;--ln:#2e353c;--ac:#3fbf93;--ob:#06281d;--in:#14181c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ui{max-width:1000px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.top span{font-size:13px;color:var(--mu)}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.chip,.tab,.btn{font:inherit;border:1px solid var(--ln);background:var(--card);color:var(--tx);border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.chip.on,.tab.on,.btn.p{background:var(--ac);color:var(--ob);border-color:var(--ac)}
+.btn.blk{display:block;width:100%;text-align:left;margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;align-items:flex-end}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;margin:10px 0}
+.card h2{font-size:13px;margin:0 0 10px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:240px 1fr;gap:12px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+#form{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mu);gap:3px}
+label.w{grid-column:1/-1}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--in);border:1px solid var(--ln);border-radius:7px;padding:7px 9px;width:100%}
+.st{font-size:13px;color:var(--ac);min-height:18px;margin:6px 0}
+.auth{max-width:360px;margin:60px auto}.auth label{margin-bottom:10px}
+table.t{width:100%;border-collapse:collapse}.t td{padding:6px 4px;border-bottom:1px solid var(--ln);font-size:14px}
+.paper{background:#fff;color:#000;font:14px/1.55 "Times New Roman",Times,serif;max-width:794px;margin:12px auto;padding:48px 56px;border:1px solid var(--ln);overflow-x:auto}
+.kop{display:flex;align-items:center;gap:14px;text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:16px;line-height:1.35}
+.kop img{height:72px;max-width:110px;object-fit:contain}.kop div{flex:1}.kop .big{font-size:17px}
+.paper h3{text-align:center;margin:10px 0 2px;font-size:15px;text-decoration:underline}
+.paper .no{text-align:center;margin:0 0 14px}.paper p{margin:6px 0;text-align:justify}
+.paper table{border-collapse:collapse;margin:6px 0}.paper td{padding:1px 8px 1px 0;vertical-align:top}
+.ttd{display:flex;justify-content:space-between;gap:20px;margin-top:28px;text-align:center}
+@page{size:A4;margin:18mm}
+@media print{.ui{display:none!important}body{background:#fff}.paper{border:0;margin:0;padding:0;max-width:none}}
+</style>
+</head>
+<body>
+<div class="ui"><div id="app"></div></div>
+<div id="paper" class="paper" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const SB=supabase.createClient('https://fspqacejfakpsiyjwjsv.supabase.co','sb_publishable_b3nYJbCVgmd8zeSfcQd7zw_yWJY_VOK');
+const $=s=>document.querySelector(s);
+const YEARS=Array.from({length:20},(_,i)=>2026+i);
+const KEG={perencanaan:'Perencanaan',pengawasan:'Pengawasan',fisik:'Fisik'};
+const DOCS={und:'Surat Undangan',ba:'BA Hasil Pengadaan',sppbj:'SPPBJ',pst:'Permohonan Serah Terima',bast:'BAST'};
+const DEF={kab:'Bogor'};
+// [key,label,type,wide,hanyaFisik]
+const P=[['kab','Kabupaten/Kota'],['sub','Sub kegiatan','text',1],['pekerjaan','Pekerjaan','text',1],['lokasi','Lokasi','text',1],
+['kontrak','No. kontrak'],['urutUnd','No. urut surat undangan'],['urutBA','No. urut BA hasil pengadaan'],['urutPSTP','No. urut permohonan serah terima'],
+['hps','Nilai HPS (Rp)','number'],['pen','Nilai penawaran (Rp)','number'],['nego','Nilai nego (Rp)','number'],['hk','Hari kalender','number'],
+['tglUndangan','Tgl surat undangan','date'],['tglPenawaran','Tgl penawaran','date'],['tglBA','Tgl BA hasil pengadaan','date'],['tglSPPBJ','Tgl SPPBJ','date'],
+['tglSPMK','Tgl SPMK','date'],['tglSelesai','Tgl selesai pekerjaan','date'],['tglPST','Tgl permohonan serah terima','date'],['tglBAST','Tgl BAST','date'],
+['perencana','CV/PT Perencana',,,1],['dirPerencana','Direktur Perencana',,,1],['pengawas','CV/PT Pengawas',,,1],['tlPengawas','Team Leader Pengawas',,,1]];
+const XL={kab:'kabupaten Kota',sub:'Sub Kegiatan',pekerjaan:'Pekerjaan',lokasi:'Lokasi Pembangunan',kontrak:'No. Kontrak',hps:'NOMINAL HPS',pen:'NOMINAL PEN',nego:'NOMINAL NEGO',hk:'HK',
+tglUndangan:'TANGGAL SURAT UNDANGAN PENGADAAN LANGSUNG',tglPenawaran:'Tanggal Penawaran',tglBA:'TANGGAL BERITA ACARA HASIL PENGADAAN LANGSUNG',tglSPPBJ:'Tgl SPPBJ',tglSPMK:'Tgl SPMK',
+tglSelesai:'Tgl Selesai Pekerjaan',tglPST:'Tgl. Permohonan Serah Terima Pekerjaan',tglBAST:'BAST',perencana:'CV/PT Perencana',dirPerencana:'Direktur Perencana',pengawas:'CV/PT Pengawas',tlPengawas:'Team Leader Pengawas'};
+const XP={kode:'KODE PERUSAHAAN',direktur:'Direktur',jabatan:'Jabatan',alamat:'Alamat',npwp:'NPWP',bank:'Nama Bank',norek:'NoREK',notaris:'Notaris',no_notaris:'NoNotaris',tgl_notaris:'TglNotaris'};
+const PERF=[['nama','Nama perusahaan'],['kode','Kode (mis. KP)'],['direktur','Direktur'],['jabatan','Jabatan'],['alamat','Alamat'],['npwp','NPWP'],['bank','Bank'],['norek','No. rekening'],['notaris','Notaris'],['no_notaris','No. akta'],['tgl_notaris','Tgl akta'],['kop_baris','Teks kop (di bawah nama; boleh beberapa baris)','area']];
+const INSF=[['baris1','Baris 1 kop (mis. PEMERINTAH KABUPATEN BOGOR)'],['baris2','Baris 2 (nama dinas)'],['alamat','Alamat'],['kontak','Telepon / email / web'],['ppk','Nama PPK'],['nip_ppk','NIP PPK']];
+
+// ---------- util ----------
+const MON=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+const S=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cap=s=>s.replace(/\s+/g,' ').trim().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase());
+function tb(n){n=Math.floor(n);if(n<12)return S[n];if(n<20)return tb(n-10)+' belas';if(n<100)return tb(Math.floor(n/10))+' puluh '+tb(n%10);if(n<200)return 'seratus '+tb(n-100);if(n<1000)return tb(Math.floor(n/100))+' ratus '+tb(n%100);if(n<2000)return 'seribu '+tb(n-1000);if(n<1e6)return tb(Math.floor(n/1000))+' ribu '+tb(n%1000);if(n<1e9)return tb(Math.floor(n/1e6))+' juta '+tb(n%1e6);return tb(Math.floor(n/1e9))+' miliar '+tb(n%1e9)}
+const v=x=>(x===undefined||x===''||x===null)?'……………':esc(x);
+const dt=s=>{if(!s)return null;const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const fd=s=>{const d=dt(s);return d?`${pad(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()}`:'……………'};
+const hr=s=>{const d=dt(s);return d?HARI[d.getDay()]:'……'};
+const rm=s=>{const d=dt(s);return d?ROM[d.getMonth()+1]:'…'};
+const dayW=s=>{const d=dt(s);return d?cap(tb(d.getDate())):'……'};
+const monW=s=>{const d=dt(s);return d?MON[d.getMonth()]:'……'};
+const yrW=s=>{const d=dt(s);return d?cap(tb(d.getFullYear())):'……'};
+const rp=n=>n?'Rp '+Number(n).toLocaleString('id-ID',{maximumFractionDigits:2,minimumFractionDigits:n%1?2:0}):'Rp ……';
+const tr=n=>{if(!n)return '……';const i=Math.floor(n),c=Math.round((n-i)*100);let s=cap(tb(i)||'nol');if(c)s+=' Koma '+cap(String(c).padStart(2,'0').split('').map(x=>x==='0'?'nol':S[x]).join(' '));return s+' Rupiah'};
+const toIso=x=>{if(typeof x==='number'&&x>30000)return new Date(Math.round((x-25569)*864e5)).toISOString().slice(0,10);const m=String(x||'').match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);if(!m)return '';const i=MON.findIndex(z=>z.toLowerCase()===m[2].toLowerCase());return i<0?'':`${m[3]}-${pad(i+1)}-${pad(m[1])}`};
+const toNum=x=>{if(typeof x==='number')return x;const n=parseFloat(String(x||'').replace(/\./g,'').replace(',','.'));return isNaN(n)?'':n};
+const st=t=>{const e=$('#st');if(e)e.textContent=t};
+
+// ---------- state ----------
+let me=null,mem=null,inst=null,pers=[],pak=[],pend=[],ang=[],urls={},W={},y=2026,k='fisik',cur='sppbj',view='paket',tmr=null;
+const can=()=>mem&&mem.peran!=='viewer';
+const row=()=>pak.find(p=>p.tahun===y&&p.kegiatan===k);
+async function sign(p){if(!p||urls[p])return;const{data}=await SB.storage.from('kop').createSignedUrl(p,3600);if(data)urls[p]=data.signedUrl}
+
+// ---------- boot & auth ----------
+async function boot(){
+  const{data:{session}}=await SB.auth.getSession();me=session?.user||null;
+  if(!me)return authUI();
+  const{data}=await SB.from('anggota').select('tim_id,peran').eq('user_id',me.id).limit(1);
+  mem=data?.[0]||null;if(!mem)return waitUI();
+  await loadAll();shell();
+}
+function authUI(msg=''){$('#paper').hidden=true;$('#app').innerHTML=`<div class="card auth"><h2>Generator Dokumen DPKP</h2>
+<label>Nama (untuk pendaftaran)<input id="an"></label><label>Email<input id="ae" type="email"></label><label>Password (min. 6 karakter)<input id="ap" type="password"></label>
+<div class="row"><button class="btn p" onclick="masuk()">Masuk</button><button class="btn" onclick="daftar()">Daftar</button></div><div class="st">${esc(msg)}</div></div>`}
+async function masuk(){const{error}=await SB.auth.signInWithPassword({email:$('#ae').value.trim(),password:$('#ap').value});error?authUI('Gagal masuk: '+error.message):boot()}
+async function daftar(){const{error}=await SB.auth.signUp({email:$('#ae').value.trim(),password:$('#ap').value,options:{data:{nama:$('#an').value.trim()}}});error?authUI('Gagal daftar: '+error.message):boot()}
+function waitUI(){$('#app').innerHTML=`<div class="card auth"><h2>Menunggu persetujuan</h2><p>Akun <b>${esc(me.email)}</b> sudah terdaftar. Admin perlu menyetujui sebelum Anda bisa membuka data.</p><div class="row"><button class="btn p" onclick="boot()">Periksa lagi</button><button class="btn" onclick="keluar()">Keluar</button></div></div>`}
+const keluar=()=>SB.auth.signOut().then(()=>location.reload());
+async function loadAll(){
+  const q=[SB.from('instansi').select('*').limit(1),SB.from('perusahaan').select('*').order('nama'),SB.from('paket').select('*')];
+  if(mem.peran==='admin')q.push(SB.from('pendaftar').select('*').order('dibuat'),SB.from('anggota').select('*'));
+  const r=await Promise.all(q);inst=r[0].data?.[0]||null;pers=r[1].data||[];pak=r[2].data||[];pend=r[3]?.data||[];ang=r[4]?.data||[];
+  await Promise.all([inst?.logo_path,...pers.map(p=>p.logo_path)].map(sign));
+}
+function shell(){
+  $('#app').innerHTML=`<div class="top"><b>Generator Dokumen DPKP</b><span>${esc(me.email)} · ${mem.peran} <button class="btn" onclick="keluar()">Keluar</button></span></div><div class="row" id="nav"></div><div id="main"></div>`;nav();render();
+}
+function nav(){const V=[['paket','Paket'],['per','Perusahaan'],['inst','Instansi']];if(mem.peran==='admin')V.push(['ang','Anggota'+(pend.length?` (${pend.length})`:'')]);
+  $('#nav').innerHTML=V.map(([a,b])=>`<button class="tab ${a===view?'on':''}" onclick="go('${a}')">${b}</button>`).join('')}
+function go(x){view=x;W=x==='per'?{...(pers[0]||{})}:x==='inst'?{...(inst||{})}:{};nav();render()}
+function render(){$('#paper').hidden=view!=='paket';({paket:vPaket,per:vPer,inst:vInst,ang:vAng})[view]($('#main'))}
+
+// ---------- paket ----------
+const ensure=()=>{let r=row();if(!r){r={tahun:y,kegiatan:k,data:{},perusahaan_id:null};pak.push(r)}return r};
+const sy=Y=>{y=Y;render()},sk=a=>{k=a;render()},sd=a=>{cur=a;render()};
+function vPaket(m){
+  const r=row(),d=r?.data||{},dis=can()?'':'disabled';
+  m.innerHTML=`<div class="strip">${YEARS.map(Y=>`<button class="chip ${Y===y?'on':''}" onclick="sy(${Y})">${Y}${pak.some(p=>p.tahun===Y&&Object.keys(p.data||{}).length)?' •':''}</button>`).join('')}</div>
+<div class="row">${Object.entries(KEG).map(([a,b])=>`<button class="tab ${a===k?'on':''}" onclick="sk('${a}')">${b}</button>`).join('')}</div>
+<div class="card"><div class="row"><label style="flex:1;min-width:240px">Perusahaan penyedia<select ${dis} onchange="pSel(this.value)"><option value="">— pilih —</option>${pers.map(p=>`<option value="${p.id}" ${p.id===r?.perusahaan_id?'selected':''}>${esc(p.nama)}</option>`).join('')}</select></label>
+${can()?`<label class="btn">Impor master .xlsx<input type="file" accept=".xlsx" hidden onchange="impX(this)"></label>${y>YEARS[0]?`<button class="btn" onclick="cpPrev()">Salin dari ${y-1}</button>`:''}`:''}</div>
+<div id="st" class="st"></div>
+<div id="form">${P.filter(f=>!f[4]||k==='fisik').map(f=>`<label class="${f[3]?'w':''}">${f[1]}<input ${dis} type="${f[2]||'text'}" ${f[2]==='number'?'step="0.01"':''} data-k="${f[0]}" value="${esc(d[f[0]]??'')}" placeholder="${esc(DEF[f[0]]??'')}" oninput="pIn(this)"></label>`).join('')}</div></div>
+<div class="card"><div class="row">${Object.entries(DOCS).map(([a,b])=>`<button class="btn ${a===cur?'p':''}" onclick="sd('${a}')">${b}</button>`).join('')}<button class="btn" onclick="window.print()">Cetak / simpan PDF</button></div></div>`;
+  doc();
+}
+function pIn(el){const r=ensure(),f=el.dataset.k;let x=el.value;if(el.type==='number')x=x===''?'':parseFloat(x);if(x==='')delete r.data[f];else r.data[f]=x;sched(r);doc()}
+function pSel(x){const r=ensure();r.perusahaan_id=x||null;sched(r);doc()}
+function sched(r){st('Menyimpan…');clearTimeout(tmr);tmr=setTimeout(()=>savePak(r),700)}
+async function savePak(r){
+  if(r._busy){setTimeout(()=>savePak(r),500);return}
+  r._busy=1;let res;
+  try{
+    res=r.id?await SB.from('paket').update({perusahaan_id:r.perusahaan_id||null,data:r.data,updated_at:new Date().toISOString(),diubah_oleh:me.id}).eq('id',r.id).eq('updated_at',r.updated_at).select()
+            :await SB.from('paket').insert({tim_id:mem.tim_id,tahun:r.tahun,kegiatan:r.kegiatan,perusahaan_id:r.perusahaan_id||null,data:r.data}).select().single();
+    if(res.error){st('Gagal: '+res.error.message);return}
+    const n=Array.isArray(res.data)?res.data[0]:res.data;
+    if(!n){st('Data sudah diubah orang lain. Muat ulang halaman (F5) lalu ulangi.');return}
+    const{_busy,...rest}=n;Object.assign(r,rest);st('Tersimpan ✓');
+  }finally{r._busy=0}
+}
+async function cpPrev(){
+  const s=pak.find(p=>p.tahun===y-1&&p.kegiatan===k);if(!s){st('Belum ada data '+(y-1));return}
+  const r=ensure();if(Object.keys(r.data).length&&!confirm('Timpa data yang ada?'))return;
+  const n=JSON.parse(JSON.stringify(s.data));
+  P.filter(f=>f[2]==='date').forEach(f=>{if(n[f[0]])n[f[0]]=(+n[f[0]].slice(0,4)+1)+n[f[0]].slice(4)});
+  ['kontrak','urutUnd','urutBA','urutPSTP'].forEach(x=>delete n[x]);
+  r.data=n;r.perusahaan_id=s.perusahaan_id;await savePak(r);const t=$('#st')?.textContent;render();st(t+` (disalin dari ${y-1}, nomor dikosongkan)`);
+}
+async function impX(inp){
+  const f=inp.files[0];if(!f)return;
+  try{
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];ws['!ref']='A1:C400';
+    const m={};XLSX.utils.sheet_to_json(ws,{header:1,raw:true}).forEach(a=>{const l=String(a[1]??'').trim();if(l&&!(l in m))m[l]=a[2]});
+    const th=parseInt(m['Tahun']);if(th>=YEARS[0]&&th<=YEARS[YEARS.length-1])y=th;
+    const r=ensure();r.data={};
+    P.forEach(([key,,t])=>{const x=XL[key];if(!x||m[x]===undefined||m[x]==='')return;const val=t==='date'?toIso(m[x]):t==='number'?toNum(m[x]):String(m[x]).trim();if(val!=='')r.data[key]=val});
+    const nm=String(m['PT']||'').trim();
+    if(nm){let pr=pers.find(p=>p.nama.toLowerCase()===nm.toLowerCase());
+      if(!pr){const o={tim_id:mem.tim_id,nama:nm};Object.entries(XP).forEach(([c,x])=>{if(m[x]!==undefined&&m[x]!=='')o[c]=String(m[x]).trim()});
+        const{data}=await SB.from('perusahaan').insert(o).select().single();if(data){pers.push(data);pr=data}}
+      if(pr)r.perusahaan_id=pr.id}
+    await savePak(r);const t=$('#st')?.textContent;render();st('Impor selesai. '+t);
+  }catch(e){st('Gagal impor: '+e.message)}
+  inp.value='';
+}
+
+// ---------- kop & dokumen ----------
+const logo=p=>p&&urls[p]?`<img src="${urls[p]}" alt="">`:'';
+const kopI=()=>`<div class="kop">${logo(inst?.logo_path)}<div><b>${esc(inst?.baris1||'PEMERINTAH KABUPATEN ……')}</b><br><b class="big">${esc(inst?.baris2||'NAMA INSTANSI')}</b><br>${esc(inst?.alamat||'')}<br>${esc(inst?.kontak||'')}</div></div>`;
+const kopP=p=>`<div class="kop">${logo(p.logo_path)}<div><b class="big">${esc((p.nama||'NAMA PERUSAHAAN').toUpperCase())}</b><br>${esc(p.kop_baris||p.alamat||'').replace(/\n/g,'<br>')}</div></div>`;
+function R(){const r=row(),p=pers.find(x=>x.id===r?.perusahaan_id)||{};
+  return{...DEF,...(r?.data||{}),pt:p.nama,kode:p.kode,direktur:p.direktur,jabatan:p.jabatan||'Direktur Utama',alamat:p.alamat,npwp:p.npwp,ppk:inst?.ppk,nipPpk:inst?.nip_ppk,_p:p}}
+const ppk=r=>`<div>Pejabat Pembuat Komitmen<br><br><br><br><u>${v(r.ppk)}</u><br>NIP. ${v(r.nipPpk)}</div>`;
+const pen=r=>`<div>${v(r.pt)}<br><br><br><br><u>${v(r.direktur)}</u><br>${v(r.jabatan)}</div>`;
+const T={
+ und:r=>`${kopI()}<h3>SURAT UNDANGAN PENGADAAN LANGSUNG</h3><div class="no">Nomor: 003.2/${v(r.urutUnd)}/UND PL/PERKIM/PP/${rm(r.tglUndangan)}/${y}</div>
+  <p>${v(r.kab)}, ${fd(r.tglUndangan)}</p><p>Kepada Yth.<br><b>${v(r.pt)}</b><br>${v(r.alamat)}</p>
+  <p>Dengan ini kami mengundang Saudara untuk mengikuti Pengadaan Langsung pekerjaan <b>${v(r.pekerjaan)}</b> (${v(r.sub)}) Tahun Anggaran ${y}, dengan nilai HPS <b>${rp(r.hps)}</b> (${tr(r.hps)}).</p>
+  <p>Waktu pelaksanaan ${v(r.hk)} (${r.hk?cap(tb(r.hk)):'……'}) hari kalender.</p><div class="ttd"><div></div>${ppk(r)}</div>`,
+ ba:r=>`${kopI()}<h3>BERITA ACARA HASIL PENGADAAN LANGSUNG</h3><div class="no">Nomor: 003.2/${v(r.urutBA)}/BAHPL/PERKIM/PP/${rm(r.tglBA)}/${y}</div>
+  <p>Pada hari ini ${hr(r.tglBA)} tanggal ${dayW(r.tglBA)} bulan ${monW(r.tglBA)} tahun ${yrW(r.tglBA)}, telah dilaksanakan Pengadaan Langsung pekerjaan <b>${v(r.pekerjaan)}</b> (${v(r.sub)}).</p>
+  <table><tr><td>Penyedia</td><td>: ${v(r.pt)}</td></tr><tr><td>Nilai HPS</td><td>: ${rp(r.hps)}</td></tr><tr><td>Nilai penawaran</td><td>: ${rp(r.pen)}<br><i>${tr(r.pen)}</i></td></tr><tr><td>Hasil negosiasi</td><td>: <b>${rp(r.nego)}</b><br><i>${tr(r.nego)}</i></td></tr></table>
+  <p>Berdasarkan evaluasi dan negosiasi, ${v(r.pt)} ditetapkan sebagai penyedia pekerjaan tersebut.</p><div class="ttd">${ppk(r)}${pen(r)}</div>`,
+ sppbj:r=>`${kopI()}<h3>SURAT PENUNJUKAN PENYEDIA BARANG/JASA (SPPBJ)</h3><div class="no">Nomor: 000.3.2/${v(r.kontrak)}/SPPBJ-DPKP/${rm(r.tglSPPBJ)}/${y}</div>
+  <p>${v(r.kab)}, ${fd(r.tglSPPBJ)}</p><p>Kepada Yth.<br><b>${v(r.pt)}</b><br>${v(r.alamat)}<br>NPWP: ${v(r.npwp)}</p>
+  <p>Berdasarkan Berita Acara Hasil Pengadaan Langsung tanggal ${fd(r.tglBA)} dan surat penawaran tanggal ${fd(r.tglPenawaran)}, kami menunjuk Saudara sebagai penyedia pekerjaan <b>${v(r.pekerjaan)}</b> dengan nilai <b>${rp(r.nego)}</b> (${tr(r.nego)}), waktu pelaksanaan ${v(r.hk)} hari kalender.</p>
+  <p>Mohon Saudara menyiapkan dokumen yang dipersyaratkan untuk penandatanganan kontrak dan memulai pekerjaan sesuai SPMK tanggal ${fd(r.tglSPMK)}.</p><div class="ttd"><div></div>${ppk(r)}</div>`,
+ pst:r=>`${kopP(r._p)}<h3>PERMOHONAN SERAH TERIMA PEKERJAAN</h3><div class="no">Nomor: ${v(r.urutPSTP)}/PSTP/${v(r.kode)}/${rm(r.tglPST)}/${y}</div>
+  <p>${v(r.kab)}, ${fd(r.tglPST)}</p><p>Kepada Yth.<br>Pejabat Pembuat Komitmen<br>${esc(inst?.baris2||'')}</p>
+  <p>Bersama ini kami ${v(r.pt)} memberitahukan bahwa pekerjaan <b>${v(r.pekerjaan)}</b> (Kontrak ${v(r.kontrak)}) telah selesai 100% dan mohon dilakukan pemeriksaan serta serah terima pekerjaan.</p><div class="ttd"><div></div>${pen(r)}</div>`,
+ bast:r=>`${kopI()}<h3>BERITA ACARA SERAH TERIMA PEKERJAAN</h3><div class="no">Nomor: 000.3.2/${v(r.kontrak)}/BASTP-DPKP/${rm(r.tglBAST)}/${y}</div>
+  <p>Pada hari ini ${hr(r.tglBAST)} tanggal ${dayW(r.tglBAST)} bulan ${monW(r.tglBAST)} tahun ${yrW(r.tglBAST)}, kami yang bertanda tangan di bawah ini:</p>
+  <table><tr><td>1. Nama</td><td>: ${v(r.ppk)} (Pejabat Pembuat Komitmen)</td></tr><tr><td>2. Nama</td><td>: ${v(r.direktur)}, ${v(r.jabatan)} ${v(r.pt)}</td></tr></table>
+  <p>Menyatakan bahwa pekerjaan <b>${v(r.pekerjaan)}</b>, lokasi ${v(r.lokasi)}, Nomor Kontrak ${v(r.kontrak)} dengan nilai <b>${rp(r.nego)}</b> (${tr(r.nego)}) telah selesai dan diserahterimakan. Pekerjaan selesai pada ${fd(r.tglSelesai)}.</p>
+  ${k==='fisik'?`<p>Perencana: ${v(r.perencana)}. Pengawas: ${v(r.pengawas)} (${v(r.tlPengawas)}).</p>`:''}<div class="ttd">${ppk(r)}${pen(r)}</div>`
+};
+function doc(){if(view==='paket')$('#paper').innerHTML=T[cur](R())}
+
+// ---------- perusahaan & instansi ----------
+const fm=(F,dis)=>F.map(([c,l,t])=>`<label class="${t?'w':''}">${l}${t?`<textarea rows="3" ${dis} data-k="${c}" oninput="W[this.dataset.k]=this.value">${esc(W[c]??'')}</textarea>`:`<input ${dis} data-k="${c}" value="${esc(W[c]??'')}" oninput="W[this.dataset.k]=this.value">`}</label>`).join('');
+const logoUI=(kind,dis)=>`<div class="row"><label>Logo kop (PNG/JPG, maks 1 MB)${dis?'':`<input type="file" accept="image/*" onchange="upLogo('${kind}',this)">`}</label>${urls[W.logo_path]?`<img src="${urls[W.logo_path]}" style="height:56px" alt="">`:''}</div>`;
+function vPer(m){const dis=can()?'':'disabled';
+  m.innerHTML=`<div class="grid2"><div class="card"><h2>Perusahaan</h2>${pers.map(p=>`<button class="btn blk ${p.id===W.id?'p':''}" onclick="pick('${p.id}')">${esc(p.nama)}</button>`).join('')}${can()?'<button class="btn blk" onclick="W={};render()">+ Tambah</button>':''}</div>
+<div class="card"><h2>${W.id?'Ubah':'Tambah'} perusahaan</h2><div id="form">${fm(PERF,dis)}</div>${logoUI('per',dis)}
+${can()?`<div class="row"><button class="btn p" onclick="sv('per')">Simpan</button>${W.id?'<button class="btn" onclick="delPer()">Hapus</button>':''}</div>`:''}<div id="st" class="st"></div></div></div>`}
+function vInst(m){const dis=can()?'':'disabled';
+  m.innerHTML=`<div class="card"><h2>Kop surat &amp; PPK instansi</h2><div id="form">${fm(INSF,dis)}</div>${logoUI('inst',dis)}${can()?'<div class="row"><button class="btn p" onclick="sv(\'inst\')">Simpan</button></div>':''}<div id="st" class="st"></div></div>`}
+const pick=id=>{W={...pers.find(p=>p.id===id)};render()};
+async function sv(kind){const ok=await saveW(kind);render();if(ok)st('Tersimpan ✓')}
+async function saveW(kind){
+  const t=kind==='per'?'perusahaan':'instansi';if(kind==='per'&&!W.nama){st('Nama perusahaan wajib diisi');return false}
+  const o={...W};delete o.id;delete o.tim_id;
+  const res=W.id?await SB.from(t).update(o).eq('id',W.id).select().single():await SB.from(t).insert({...o,tim_id:mem.tim_id}).select().single();
+  if(res.error){st(res.error.message);return false}
+  W={...res.data};
+  if(kind==='per'){const i=pers.findIndex(p=>p.id===W.id);if(i<0)pers.push(W);else pers[i]=W;pers.sort((a,b)=>a.nama.localeCompare(b.nama))}else inst=W;
+  return true;
+}
+async function delPer(){if(!confirm('Hapus perusahaan ini?'))return;const{error}=await SB.from('perusahaan').delete().eq('id',W.id);
+  if(error){st('Tidak bisa dihapus (mungkin masih dipakai paket): '+error.message);return}pers=pers.filter(p=>p.id!==W.id);W={};render()}
+async function upLogo(kind,inp){
+  const f=inp.files[0];if(!f)return;if(f.size>1e6){alert('Ukuran maksimum 1 MB');return}
+  if(!W.id||kind==='inst'&&!inst){if(!await saveW(kind))return}
+  const path=`${mem.tim_id}/${kind}-${Date.now()}.${f.name.split('.').pop().toLowerCase()}`;
+  const{error}=await SB.storage.from('kop').upload(path,f);if(error){alert(error.message);return}
+  W.logo_path=path;await sign(path);await saveW(kind);render();st('Logo tersimpan ✓');
+}
+
+// ---------- anggota (admin) ----------
+function vAng(m){
+  const opt=(s)=>['admin','editor','viewer'].map(p=>`<option ${p===s?'selected':''}>${p}</option>`).join('');
+  m.innerHTML=`<div class="card"><h2>Menunggu persetujuan (${pend.length})</h2>${pend.length?`<table class="t">${pend.map(p=>`<tr><td>${esc(p.nama||'')}<br><small>${esc(p.email)}</small></td><td><select id="r${p.user_id}">${opt('editor')}</select></td><td><button class="btn p" onclick="apr('${p.user_id}')">Setujui</button> <button class="btn" onclick="tlk('${p.user_id}')">Tolak</button></td></tr>`).join('')}</table>`:'<small>Tidak ada pendaftar baru.</small>'}</div>
+<div class="card"><h2>Anggota tim</h2><table class="t">${ang.map(a=>`<tr><td>${esc(a.email)}</td><td><select onchange="rl('${a.user_id}',this.value)" ${a.user_id===me.id?'disabled':''}>${opt(a.peran)}</select></td><td>${a.user_id===me.id?'<small>Anda</small>':`<button class="btn" onclick="rmv('${a.user_id}')">Keluarkan</button>`}</td></tr>`).join('')}</table><div id="st" class="st"></div></div>`}
+async function adm(fn){const{error}=await fn;if(error){alert(error.message);return}await loadAll();nav();render()}
+const apr=u=>adm(SB.rpc('setujui',{p_user:u,p_tim:mem.tim_id,p_peran:$('#r'+u).value}));
+const tlk=u=>confirm('Tolak pendaftar ini?')&&adm(SB.rpc('tolak',{p_user:u}));
+const rl=(u,p)=>adm(SB.from('anggota').update({peran:p}).eq('tim_id',mem.tim_id).eq('user_id',u));
+const rmv=u=>confirm('Keluarkan anggota ini?')&&adm(SB.from('anggota').delete().eq('tim_id',mem.tim_id).eq('user_id',u));
+
+boot();
+</script>
+</body>
+</html>
