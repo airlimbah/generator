@@ -37,6 +37,7 @@ table.t{width:100%;border-collapse:collapse}.t td{padding:6px 4px;border-bottom:
 .ttd{display:flex;justify-content:space-between;gap:20px;margin-top:28px;text-align:center}
 table.bd{width:100%;border-collapse:collapse}.bd td,.bd th{border:1px solid #000;padding:4px 6px}
 .pb{border-top:2px dashed #999;margin:28px 0}
+.kopf{margin-bottom:14px}.kopf img{width:100%;display:block}
 @page{size:A4;margin:18mm}
 @media print{.pb{border:0;margin:0;page-break-before:always}.ui{display:none!important}body{background:#fff}.paper{border:0;margin:0;padding:0;max-width:none}}
 </style>
@@ -105,7 +106,8 @@ const st=t=>{const e=$('#st');if(e)e.textContent=t};
 let me=null,mem=null,inst=null,pers=[],pak=[],pend=[],ang=[],urls={},W={},y=2026,k='fisik',cur='sppbj',view='paket',tmr=null;
 const can=()=>mem&&mem.peran!=='viewer';
 const row=()=>pak.find(p=>p.tahun===y&&p.kegiatan===k);
-async function sign(p){if(!p||urls[p])return;const{data}=await SB.storage.from('kop').createSignedUrl(p,3600);if(data)urls[p]=data.signedUrl}
+const dims={};
+async function sign(p){if(!p||urls[p])return;const{data}=await SB.storage.from('kop').createSignedUrl(p,3600);if(data){urls[p]=data.signedUrl;await new Promise(res=>{const i=new Image();i.onload=()=>{dims[p]=i.naturalWidth/i.naturalHeight;res()};i.onerror=res;i.src=data.signedUrl})}}
 
 // ---------- boot & auth ----------
 async function boot(){
@@ -197,8 +199,12 @@ async function impX(inp){
 
 // ---------- kop & dokumen ----------
 const logo=p=>p&&urls[p]?`<img src="${urls[p]}" alt="">`:'';
-const kopI=()=>`<div class="kop">${logo(inst?.logo_path)}<div><b>${esc(inst?.baris1||'PEMERINTAH KABUPATEN ……')}</b><br><b class="big">${esc(inst?.baris2||'NAMA INSTANSI')}</b><br>${esc(inst?.alamat||'')}<br>${esc(inst?.kontak||'')}</div></div>`;
-const kopP=p=>`<div class="kop">${logo(p.logo_path)}<div><b class="big">${esc((p.nama||'NAMA PERUSAHAAN').toUpperCase())}</b><br>${esc(p.kop_baris||p.alamat||'').replace(/\n/g,'<br>')}</div></div>`;
+const kopI0=()=>`<div class="kop">${logo(inst?.logo_path)}<div><b>${esc(inst?.baris1||'PEMERINTAH KABUPATEN ……')}</b><br><b class="big">${esc(inst?.baris2||'NAMA INSTANSI')}</b><br>${esc(inst?.alamat||'')}<br>${esc(inst?.kontak||'')}</div></div>`;
+const kopP0=p=>`<div class="kop">${logo(p.logo_path)}<div><b class="big">${esc((p.nama||'NAMA PERUSAHAAN').toUpperCase())}</b><br>${esc(p.kop_baris||p.alamat||'').replace(/\n/g,'<br>')}</div></div>`;
+const wide=p=>p&&dims[p]>3&&urls[p];
+const kopF=p=>`<div class="kopf"><img src="${urls[p]}" alt=""></div>`;
+const kopI=()=>wide(inst?.logo_path)?kopF(inst.logo_path):kopI0();
+const kopP=p=>wide(p.logo_path)?kopF(p.logo_path):kopP0(p);
 function R(){const r=row(),p=pers.find(x=>x.id===r?.perusahaan_id)||{};
   return{...DEF,...(r?.data||{}),pt:p.nama,kode:p.kode,direktur:p.direktur,jabatan:p.jabatan||'Direktur Utama',alamat:p.alamat,npwp:p.npwp,ppk:inst?.ppk,nipPpk:inst?.nip_ppk,tt:inst?.tt,nipTt:inst?.nip_tt,skPpk:inst?.sk_ppk,dinas:inst?.dinas,kabid:inst?.kabid,tempat:inst?.tempat,kota:inst?.kota||'Cibinong',program:inst?.program,_i:inst||{},_p:p}}
 const ppk=r=>`<div>Pejabat Pembuat Komitmen<br><br><br><br><u>${v(r.ppk)}</u><br>NIP. ${v(r.nipPpk)}</div>`;
@@ -332,7 +338,7 @@ function doc(){if(view!=='paket')return;const r=R();$('#paper').innerHTML=cur===
 async function dlDoc(){
   st('Menyiapkan file Word…');
   const c=$('#paper').cloneNode(true);
-  for(const im of [...c.querySelectorAll('img')]){try{const b=await (await fetch(im.src)).blob();im.src=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)});im.removeAttribute('style');im.width=90}catch(e){im.remove()}}
+  for(const im of [...c.querySelectorAll('img')]){try{const b=await (await fetch(im.src)).blob();im.src=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)});im.removeAttribute('style');im.width=im.closest('.kopf')?640:90}catch(e){im.remove()}}
   c.querySelectorAll('.ttd,.kop').forEach(el=>{const t=document.createElement('table');const kp=el.classList.contains('kop');t.style.cssText='width:100%;'+(kp?'border-bottom:3px double #000;margin-bottom:12px':'margin-top:24px');const tr=t.insertRow();[...el.children].forEach(ch=>{const td=tr.insertCell();td.style.cssText='text-align:center;vertical-align:middle';if(ch.tagName==='IMG'){td.style.width='95px';td.appendChild(ch)}else td.innerHTML=ch.innerHTML});el.replaceWith(t)});
   c.querySelectorAll('.pb').forEach(e=>e.setAttribute('style','page-break-before:always'));
   const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:2cm}body{font:12pt "Times New Roman"}p{text-align:justify;margin:6pt 0}h3{text-align:center;font-size:13pt}.no{text-align:center}td{vertical-align:top}.bd{border-collapse:collapse;width:100%}.bd td,.bd th{border:1px solid #000;padding:4pt}</style></head><body>${c.innerHTML}</body></html>`;
@@ -362,11 +368,11 @@ async function saveW(kind){
 async function delPer(){if(!confirm('Hapus perusahaan ini?'))return;const{error}=await SB.from('perusahaan').delete().eq('id',W.id);
   if(error){st('Tidak bisa dihapus (mungkin masih dipakai paket): '+error.message);return}pers=pers.filter(p=>p.id!==W.id);W={};render()}
 async function upLogo(kind,inp){
-  const f=inp.files[0];if(!f)return;if(f.size>1e6){alert('Ukuran maksimum 1 MB');return}
+  const f=inp.files[0];if(!f)return;if(f.size>1e6){alert('Ukuran maksimum 1 MB');return}st('Mengunggah logo…');
   if(!W.id||kind==='inst'&&!inst){if(!await saveW(kind))return}
   const path=`${mem.tim_id}/${kind}-${Date.now()}.${f.name.split('.').pop().toLowerCase()}`;
   const{error}=await SB.storage.from('kop').upload(path,f);if(error){alert(error.message);return}
-  W.logo_path=path;await sign(path);await saveW(kind);render();st('Logo tersimpan ✓');
+  W.logo_path=path;await sign(path);if(!urls[path]){alert('Logo terunggah tetapi tidak bisa ditampilkan. Aturan akses storage (kop lihat) belum benar.');}await saveW(kind);render();st(urls[path]?'Logo tersimpan ✓':'Logo tersimpan, tetapi belum bisa ditampilkan');
 }
 
 // ---------- anggota (admin) ----------
