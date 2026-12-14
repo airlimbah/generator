@@ -35,8 +35,10 @@ table.t{width:100%;border-collapse:collapse}.t td{padding:6px 4px;border-bottom:
 .paper .no{text-align:center;margin:0 0 14px}.paper p{margin:6px 0;text-align:justify}
 .paper table{border-collapse:collapse;margin:6px 0}.paper td{padding:1px 8px 1px 0;vertical-align:top}
 .ttd{display:flex;justify-content:space-between;gap:20px;margin-top:28px;text-align:center}
+table.bd{width:100%;border-collapse:collapse}.bd td,.bd th{border:1px solid #000;padding:4px 6px}
+.pb{border-top:2px dashed #999;margin:28px 0}
 @page{size:A4;margin:18mm}
-@media print{.ui{display:none!important}body{background:#fff}.paper{border:0;margin:0;padding:0;max-width:none}}
+@media print{.pb{border:0;margin:0;page-break-before:always}.ui{display:none!important}body{background:#fff}.paper{border:0;margin:0;padding:0;max-width:none}}
 </style>
 </head>
 <body>
@@ -50,20 +52,31 @@ const $=s=>document.querySelector(s);
 const YEARS=Array.from({length:20},(_,i)=>2026+i);
 const KEG={perencanaan:'Perencanaan',pengawasan:'Pengawasan',fisik:'Fisik'};
 const DOCS={und:'Surat Undangan',ba:'BA Hasil Pengadaan',sppbj:'SPPBJ',pst:'Permohonan Serah Terima',bast:'BAST'};
-const DEF={kab:'Bogor'};
+const ADD={ppl:'1. Permohonan Pemeriksaan Lapangan',upl:'2. Undangan Pemeriksaan Lapangan',bahplb:'3. BA Pemeriksaan Lapangan',lhplb:'4. Laporan Pemeriksaan Lapangan',pkpt:'5. Permohonan Pembahasan KPT',ukpt:'6. Undangan Pembahasan KPT',bakpt:'7. BA Pembahasan KPT',lhpp:'8. Laporan Hasil Pembahasan',ppk1:'9. Perintah Perubahan Kontrak',cov:'10. Cover Addendum',spk:'11. Addendum SPK'};
+const DEF={kab:'Bogor',jabPengawas:'Direktur',hasilPL:'Terdapat',wktPL:'08.00 WIB - selesai',wktPKPT:'09.00 WIB'};
 // [key,label,type,wide,hanyaFisik]
 const P=[['kab','Kabupaten/Kota'],['sub','Sub kegiatan','text',1],['pekerjaan','Pekerjaan','text',1],['lokasi','Lokasi','text',1],
 ['kontrak','No. kontrak'],['urutUnd','No. urut surat undangan'],['urutBA','No. urut BA hasil pengadaan'],['urutPSTP','No. urut permohonan serah terima'],
 ['hps','Nilai HPS (Rp)','number'],['pen','Nilai penawaran (Rp)','number'],['nego','Nilai nego (Rp)','number'],['hk','Hari kalender','number'],
 ['tglUndangan','Tgl surat undangan','date'],['tglPenawaran','Tgl penawaran','date'],['tglBA','Tgl BA hasil pengadaan','date'],['tglSPPBJ','Tgl SPPBJ','date'],
 ['tglSPMK','Tgl SPMK','date'],['tglSelesai','Tgl selesai pekerjaan','date'],['tglPST','Tgl permohonan serah terima','date'],['tglBAST','Tgl BAST','date'],
+['kegiatan','Nama kegiatan','text',1],['tglSPK','Tgl SPK / kontrak','date'],['jabPengawas','Jabatan pengawas'],
+['hasilPL','Hasil pemeriksaan lapangan (Terdapat / Tidak terdapat)'],['wktPL','Waktu pemeriksaan lapangan'],['wktPKPT','Waktu pembahasan KPT'],
+['urutPPL','No. urut surat permohonan pemeriksaan lapangan'],['urutPKPT','No. urut surat permohonan pembahasan KPT'],
+['tglPPL','ADD1: Tgl permohonan pemeriksaan lapangan','date'],['tglUndPL','ADD1: Tgl undangan pemeriksaan lapangan','date'],['tglPelPL','ADD1: Tgl pelaksanaan pemeriksaan lapangan','date'],
+['tglBAHPLB','ADD1: Tgl BAHPLB','date'],['tglPKPT','ADD1: Tgl permohonan pembahasan KPT','date'],['tglUndPKPT','ADD1: Tgl undangan pembahasan KPT','date'],
+['tglBAHPKPT','ADD1: Tgl BA pembahasan KPT','date'],['tglLHPP','ADD1: Tgl laporan hasil pembahasan','date'],['tglPPK1','ADD1: Tgl perintah perubahan kontrak','date'],['tglADD1','ADD1: Tgl addendum SPK','date'],
 ['perencana','CV/PT Perencana',,,1],['dirPerencana','Direktur Perencana',,,1],['pengawas','CV/PT Pengawas',,,1],['tlPengawas','Team Leader Pengawas',,,1]];
 const XL={kab:'kabupaten Kota',sub:'Sub Kegiatan',pekerjaan:'Pekerjaan',lokasi:'Lokasi Pembangunan',kontrak:'No. Kontrak',hps:'NOMINAL HPS',pen:'NOMINAL PEN',nego:'NOMINAL NEGO',hk:'HK',
 tglUndangan:'TANGGAL SURAT UNDANGAN PENGADAAN LANGSUNG',tglPenawaran:'Tanggal Penawaran',tglBA:'TANGGAL BERITA ACARA HASIL PENGADAAN LANGSUNG',tglSPPBJ:'Tgl SPPBJ',tglSPMK:'Tgl SPMK',
-tglSelesai:'Tgl Selesai Pekerjaan',tglPST:'Tgl. Permohonan Serah Terima Pekerjaan',tglBAST:'BAST',perencana:'CV/PT Perencana',dirPerencana:'Direktur Perencana',pengawas:'CV/PT Pengawas',tlPengawas:'Team Leader Pengawas'};
+tglSelesai:'Tgl Selesai Pekerjaan',tglPST:'Tgl. Permohonan Serah Terima Pekerjaan',tglBAST:'BAST',kegiatan:'Kegiatan',jabPengawas:'JABATAN PENGAWAS',tglSPK:'Tgl SPJPK',tglPPL:'Permohonan Pemeriksaan Lapangan ADD 1',tglUndPL:'Undangan Pemeriksaan Lapangan ADD 1',tglPelPL:'Pelaksanaan Pemeriksaan Lapangan',tglBAHPLB:'BAHPLB ADD 1',tglPKPT:'Permohonan PKPT ADD 1',tglUndPKPT:'UND KAJIAN ADD 1',tglBAHPKPT:'BAHPK ADD 1',tglLHPP:'LHPP ADD 1',tglPPK1:'PPK ADD 1',tglADD1:'ADD 1',perencana:'CV/PT Perencana',dirPerencana:'Direktur Perencana',pengawas:'CV/PT Pengawas',tlPengawas:'Team Leader Pengawas'};
 const XP={kode:'KODE PERUSAHAAN',direktur:'Direktur',jabatan:'Jabatan',alamat:'Alamat',npwp:'NPWP',bank:'Nama Bank',norek:'NoREK',notaris:'Notaris',no_notaris:'NoNotaris',tgl_notaris:'TglNotaris'};
 const PERF=[['nama','Nama perusahaan'],['kode','Kode (mis. KP)'],['direktur','Direktur'],['jabatan','Jabatan'],['alamat','Alamat'],['npwp','NPWP'],['bank','Bank'],['norek','No. rekening'],['notaris','Notaris'],['no_notaris','No. akta'],['tgl_notaris','Tgl akta'],['kop_baris','Teks kop (di bawah nama; boleh beberapa baris)','area']];
-const INSF=[['baris1','Baris 1 kop (mis. PEMERINTAH KABUPATEN BOGOR)'],['baris2','Baris 2 (nama dinas)'],['alamat','Alamat'],['kontak','Telepon / email / web'],['ppk','Nama PPK'],['nip_ppk','NIP PPK']];
+const INSF=[['baris1','Baris 1 kop (mis. PEMERINTAH KABUPATEN BOGOR)'],['baris2','Baris 2 (nama dinas)'],['alamat','Alamat'],['kontak','Telepon / email / web'],['ppk','Nama PPK'],['nip_ppk','NIP PPK'],['sk_ppk','SK PPK (mis. Nomor: 000.3.1/2044-Sekre, tanggal 19 Februari 2026, Perihal : Penetapan Pejabat Pembuat Komitmen)','area'],
+['tt','Nama Tenaga Teknis'],['nip_tt','NIP Tenaga Teknis'],['dinas','Nama dinas ejaan biasa (mis. Dinas Perumahan dan Kawasan Permukiman Kabupaten Bogor)'],['kabid','Jabatan KPA (mis. Kepala Bidang Penyehatan Lingkungan Kab. Bogor)'],
+['program','Nama program (mis. PENGELOLAAN DAN PENGEMBANGAN SISTEM AIR LIMBAH)'],['tempat','Alamat kantor untuk undangan (mis. Jalan Tegar Beriman Kecamatan Cibinong)'],['kota','Kota penandatanganan (mis. Cibinong)']];
+const XK=['sk_ppk','tt','nip_tt','dinas','kabid','program','tempat','kota'];
+const flat=o=>o?{...o,...(o.extra||{})}:o;
 
 // ---------- util ----------
 const MON=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -112,7 +125,7 @@ const keluar=()=>SB.auth.signOut().then(()=>location.reload());
 async function loadAll(){
   const q=[SB.from('instansi').select('*').limit(1),SB.from('perusahaan').select('*').order('nama'),SB.from('paket').select('*')];
   if(mem.peran==='admin')q.push(SB.from('pendaftar').select('*').order('dibuat'),SB.from('anggota').select('*'));
-  const r=await Promise.all(q);inst=r[0].data?.[0]||null;pers=r[1].data||[];pak=r[2].data||[];pend=r[3]?.data||[];ang=r[4]?.data||[];
+  const r=await Promise.all(q);inst=flat(r[0].data?.[0]||null);pers=r[1].data||[];pak=r[2].data||[];pend=r[3]?.data||[];ang=r[4]?.data||[];
   await Promise.all([inst?.logo_path,...pers.map(p=>p.logo_path)].map(sign));
 }
 function shell(){
@@ -126,6 +139,7 @@ function render(){$('#paper').hidden=view!=='paket';({paket:vPaket,per:vPer,inst
 // ---------- paket ----------
 const ensure=()=>{let r=row();if(!r){r={tahun:y,kegiatan:k,data:{},perusahaan_id:null};pak.push(r)}return r};
 const sy=Y=>{y=Y;render()},sk=a=>{k=a;render()},sd=a=>{cur=a;render()};
+const btns=o=>Object.entries(o).map(([a,b])=>`<button class="btn ${a===cur?'p':''}" onclick="sd('${a}')">${b}</button>`).join('');
 function vPaket(m){
   const r=row(),d=r?.data||{},dis=can()?'':'disabled';
   m.innerHTML=`<div class="strip">${YEARS.map(Y=>`<button class="chip ${Y===y?'on':''}" onclick="sy(${Y})">${Y}${pak.some(p=>p.tahun===Y&&Object.keys(p.data||{}).length)?' •':''}</button>`).join('')}</div>
@@ -134,7 +148,8 @@ function vPaket(m){
 ${can()?`<label class="btn">Impor master .xlsx<input type="file" accept=".xlsx" hidden onchange="impX(this)"></label>${y>YEARS[0]?`<button class="btn" onclick="cpPrev()">Salin dari ${y-1}</button>`:''}`:''}</div>
 <div id="st" class="st"></div>
 <div id="form">${P.filter(f=>!f[4]||k==='fisik').map(f=>`<label class="${f[3]?'w':''}">${f[1]}<input ${dis} type="${f[2]||'text'}" ${f[2]==='number'?'step="0.01"':''} data-k="${f[0]}" value="${esc(d[f[0]]??'')}" placeholder="${esc(DEF[f[0]]??'')}" oninput="pIn(this)"></label>`).join('')}</div></div>
-<div class="card"><div class="row">${Object.entries(DOCS).map(([a,b])=>`<button class="btn ${a===cur?'p':''}" onclick="sd('${a}')">${b}</button>`).join('')}<button class="btn" onclick="window.print()">Cetak / simpan PDF</button></div></div>`;
+<div class="card"><h2>Pengadaan &amp; serah terima</h2><div class="row">${btns(DOCS)}</div><h2>Addendum 1</h2><div class="row">${btns(ADD)}<button class="btn ${cur==='allA'?'p':''}" onclick="sd('allA')">Semua addendum 1</button></div>
+<div class="row"><button class="btn" onclick="window.print()">Cetak / simpan PDF</button><button class="btn" onclick="dlDoc()">Unduh Word (.doc)</button></div></div>`;
   doc();
 }
 function pIn(el){const r=ensure(),f=el.dataset.k;let x=el.value;if(el.type==='number')x=x===''?'':parseFloat(x);if(x==='')delete r.data[f];else r.data[f]=x;sched(r);doc()}
@@ -168,6 +183,8 @@ async function impX(inp){
     const th=parseInt(m['Tahun']);if(th>=YEARS[0]&&th<=YEARS[YEARS.length-1])y=th;
     const r=ensure();r.data={};
     P.forEach(([key,,t])=>{const x=XL[key];if(!x||m[x]===undefined||m[x]==='')return;const val=t==='date'?toIso(m[x]):t==='number'?toNum(m[x]):String(m[x]).trim();if(val!=='')r.data[key]=val});
+    const u=(l,key,i)=>{const n=String(m[l]||'').split('/')[i];if(n&&n.trim())r.data[key]=n.trim()};
+    u('NOMOR SURAT UNDANGAN PENGADAAN LANGSUNG','urutUnd',1);u('NOMOR BERITA ACARA HASIL PENGADAAN LANGSUNG','urutBA',1);u('Nomor Permohonan Serah Terima Pekerjaan','urutPSTP',0);u('Nomor Permohonan Pemeriksaan Lapangan ADD 1','urutPPL',0);u('Nomor Permohonan PKPT ADD 1','urutPKPT',0);
     const nm=String(m['PT']||'').trim();
     if(nm){let pr=pers.find(p=>p.nama.toLowerCase()===nm.toLowerCase());
       if(!pr){const o={tim_id:mem.tim_id,nama:nm};Object.entries(XP).forEach(([c,x])=>{if(m[x]!==undefined&&m[x]!=='')o[c]=String(m[x]).trim()});
@@ -183,7 +200,7 @@ const logo=p=>p&&urls[p]?`<img src="${urls[p]}" alt="">`:'';
 const kopI=()=>`<div class="kop">${logo(inst?.logo_path)}<div><b>${esc(inst?.baris1||'PEMERINTAH KABUPATEN ……')}</b><br><b class="big">${esc(inst?.baris2||'NAMA INSTANSI')}</b><br>${esc(inst?.alamat||'')}<br>${esc(inst?.kontak||'')}</div></div>`;
 const kopP=p=>`<div class="kop">${logo(p.logo_path)}<div><b class="big">${esc((p.nama||'NAMA PERUSAHAAN').toUpperCase())}</b><br>${esc(p.kop_baris||p.alamat||'').replace(/\n/g,'<br>')}</div></div>`;
 function R(){const r=row(),p=pers.find(x=>x.id===r?.perusahaan_id)||{};
-  return{...DEF,...(r?.data||{}),pt:p.nama,kode:p.kode,direktur:p.direktur,jabatan:p.jabatan||'Direktur Utama',alamat:p.alamat,npwp:p.npwp,ppk:inst?.ppk,nipPpk:inst?.nip_ppk,_p:p}}
+  return{...DEF,...(r?.data||{}),pt:p.nama,kode:p.kode,direktur:p.direktur,jabatan:p.jabatan||'Direktur Utama',alamat:p.alamat,npwp:p.npwp,ppk:inst?.ppk,nipPpk:inst?.nip_ppk,tt:inst?.tt,nipTt:inst?.nip_tt,skPpk:inst?.sk_ppk,dinas:inst?.dinas,kabid:inst?.kabid,tempat:inst?.tempat,kota:inst?.kota||'Cibinong',program:inst?.program,_i:inst||{},_p:p}}
 const ppk=r=>`<div>Pejabat Pembuat Komitmen<br><br><br><br><u>${v(r.ppk)}</u><br>NIP. ${v(r.nipPpk)}</div>`;
 const pen=r=>`<div>${v(r.pt)}<br><br><br><br><u>${v(r.direktur)}</u><br>${v(r.jabatan)}</div>`;
 const T={
@@ -208,7 +225,119 @@ const T={
   <p>Menyatakan bahwa pekerjaan <b>${v(r.pekerjaan)}</b>, lokasi ${v(r.lokasi)}, Nomor Kontrak ${v(r.kontrak)} dengan nilai <b>${rp(r.nego)}</b> (${tr(r.nego)}) telah selesai dan diserahterimakan. Pekerjaan selesai pada ${fd(r.tglSelesai)}.</p>
   ${k==='fisik'?`<p>Perencana: ${v(r.perencana)}. Pengawas: ${v(r.pengawas)} (${v(r.tlPengawas)}).</p>`:''}<div class="ttd">${ppk(r)}${pen(r)}</div>`
 };
-function doc(){if(view==='paket')$('#paper').innerHTML=T[cur](R())}
+const up=x=>esc(String(x||'').toUpperCase());
+const noA=(c,d,r)=>`000.3.2/${v(r.kontrak)}-ADD1/${c}-DPKP/${rm(d)}/${y}`;
+const SPKn=r=>`000.3.2/${v(r.kontrak)}/SPK-DPKP/${rm(r.tglSPK)}/${y}`;
+const SPMKn=r=>`000.3.2/${v(r.kontrak)}/SPMK-DPKP/${rm(r.tglSPMK)}/${y}`;
+const noPPL=r=>`${v(r.urutPPL)}/${v(r.kode)}/PPL-ADD1/${rm(r.tglPPL)}/${y}`;
+const noPKPT=r=>`${v(r.urutPKPT)}/${v(r.kode)}/PKPT/${rm(r.tglPKPT)}/${y}`;
+const rpd=n=>n?'Rp. '+Number(n).toLocaleString('id-ID',{maximumFractionDigits:2}):'Rp. ……';
+const hkW=r=>r.hk?`${r.hk} (${cap(tb(r.hk))}) Hari Kalender`:'…… Hari Kalender';
+const kj=r=>`<i>${v(r.pekerjaan)}</i>`;
+const refs=r=>`Surat Perintah Kerja Nomor : ${SPKn(r)}, tanggal ${fd(r.tglSPK)} dan Surat Perintah Mulai Kerja Nomor : ${SPMKn(r)}, tanggal ${fd(r.tglSPMK)}`;
+const pd=d=>`hari ini <b>${hr(d)}</b> tanggal <b>${dayW(d)}</b> bulan <b>${monW(d)}</b> tahun <b>${yrW(d)}</b>`;
+const ctr=(...l)=>`<h3 style="text-decoration:none">${l.join('<br>')}</h3>`;
+const kv=rows=>`<table>${rows.map(([a,b])=>`<tr><td>${a}</td><td>: ${b}</td></tr>`).join('')}</table>`;
+const sur=(rows,kpd)=>`<table style="width:100%"><tr><td style="width:58%"><table>${rows.map(([a,b])=>`<tr><td>${a}</td><td>: ${b}</td></tr>`).join('')}</table></td><td>${kpd}</td></tr></table>`;
+const tem=l=>`<p>Tembusan disampaikan Kepada Yth,</p>${l.map((x,i)=>`<div>${i+1}. ${x}</div>`).join('')}`;
+const hm=r=>`<div class="ttd"><div></div><div>Hormat Kami,<br><b>${v(r.pt)}</b><br><br><br><br><b><u>${v(r.direktur)}</u></b><br>${v(r.jabatan)}</div></div>`;
+const ptk=r=>`<div class="ttd"><div></div><div><b>PEJABAT PENANDATANGAN KONTRAK</b><br><br><br><br><b><u>${v(r.ppk)}</u></b><br>NIP. ${v(r.nipPpk)}</div></div>`;
+const kpdTim=r=>`Kepada Yth.<br>1. Tenaga Teknis Pekerjaan Konstruksi<br>2. Konsultan Pengawas <b>${v(r.pengawas)}</b><br>3. PENYEDIA <b>${v(r.pt)}</b><br>Di Tempat`;
+const tbl4=r=>`<table class="bd"><tr><th>NAMA</th><th>JABATAN</th><th>TANDA TANGAN</th></tr>
+<tr><td>1. <b>${v(r.ppk)}</b><br>NIP. ${v(r.nipPpk)}</td><td>Pejabat Penandatangan Kontrak</td><td>1 ………………</td></tr>
+<tr><td>2. <b>${v(r.tt)}</b><br>NIP. ${v(r.nipTt)}</td><td>Tenaga Teknis Pekerjaan Konstruksi</td><td>2 ………………</td></tr>
+<tr><td>3. <b>${v(r.tlPengawas)}</b><br>${v(r.jabPengawas)}</td><td>Konsultan Pengawas <b>${v(r.pengawas)}</b></td><td>3 ………………</td></tr>
+<tr><td>4. <b>${v(r.direktur)}</b><br>${v(r.jabatan)}</td><td>PENYEDIA <b>${v(r.pt)}</b></td><td>4 ………………</td></tr></table>`;
+const org=r=>`<table>${[[`<b>${v(r.ppk)}</b><br>NIP. ${v(r.nipPpk)}`,'Pejabat Penandatangan Kontrak'],[`<b>${v(r.tt)}</b><br>NIP. ${v(r.nipTt)}`,'Tenaga Teknis Pekerjaan Konstruksi'],[`<b>${v(r.tlPengawas)}</b><br>${v(r.jabPengawas)}`,`Konsultan Pengawas, ${v(r.pengawas)}`],[`<b>${v(r.direktur)}</b><br>${v(r.jabatan)}`,`PENYEDIA, ${v(r.pt)}`]].map((a,i)=>`<tr><td>${i+1}.</td><td>${a[0]}</td><td>: ${a[1]}</td></tr>`).join('')}</table>`;
+const kontrakRows=r=>[['Nama Pekerjaan',v(r.pekerjaan)],['Lokasi',v(r.lokasi)],['No & tgl SPK',`${SPKn(r)}, tanggal ${fd(r.tglSPK)}`],['No & tgl SPMK',`${SPMKn(r)}, tanggal ${fd(r.tglSPMK)}`],['Waktu Pelaksanaan',hkW(r)],['Nilai Kontrak',`${rpd(r.nego)},-`]];
+Object.assign(T,{
+ ppl:r=>`${kopP(r._p)}<p style="text-align:right">${v(r.kab)}, ${fd(r.tglPPL)}</p>${sur([['Nomor',noPPL(r)],['Sifat','Penting'],['Lampiran','-'],['Perihal','<i>Permohonan Pemeriksaan Lapangan</i>']],`Kepada Yth.<br><b>PEJABAT PENANDATANGAN KONTRAK</b><br>Pekerjaan ${kj(r)}<br>Di ${v(r.kota)}`)}
+  <p>Dengan hormat,</p><p>Dalam rangka pelaksanaan Kegiatan ${kj(r)} berdasarkan :</p>
+  <div>1. Surat Perintah Kerja (SPK) Nomor : ${SPKn(r)}, tanggal ${fd(r.tglSPK)}</div><div>2. Surat Perintah Mulai Kerja (SPMK) Nomor : ${SPMKn(r)}, tanggal ${fd(r.tglSPMK)}</div>
+  <p>Dengan ini kami mengajukan permohonan dilakukan Peninjauan Lapangan untuk menyesuaikan kondisi lapangan dengan volume yang tertera didalam Daftar Kuantitas dan Harga pada Surat Perintah Kerja (SPK).</p>
+  <p>Demikian permohonan ini kami sampaikan atas perhatian dan kerjasamanya, kami ucapkan terimakasih.</p>${hm(r)}
+  ${tem([`Kepala ${v(r.dinas)} (Selaku Pengguna Anggaran)`,`${v(r.kabid)} (Selaku Kuasa Pengguna Anggaran)`,`Konsultan Pengawas ${kj(r)}`,'Arsip'])}`,
+ upl:r=>`${kopI()}<p style="text-align:right">${v(r.kota)}, ${fd(r.tglUndPL)}</p>${sur([['Nomor',noA('UND.UPL',r.tglUndPL,r)],['Sifat','Penting'],['Lampiran','-'],['Perihal','<i>Undangan Pemeriksaan Lapangan</i>']],kpdTim(r))}
+  <p>Menindaklanjuti Surat dari Penyedia <b>${v(r.pt)}</b> Nomor : ${noPPL(r)}, tanggal ${fd(r.tglPPL)} Perihal Permohonan Pemeriksaan Lapangan untuk Pekerjaan ${kj(r)} sesuai Surat Perintah Kerja : ${SPKn(r)}, tanggal ${fd(r.tglSPK)} dan Surat Perintah Mulai Kerja : ${SPMKn(r)}, tanggal ${fd(r.tglSPMK)}, maka dengan ini kami mengundang pihak-pihak yang terkait untuk melakukan Peninjauan Lapangan yang akan dilaksanakan Pada :</p>
+  ${kv([['Hari/ Tanggal',`${hr(r.tglPelPL)}, ${fd(r.tglPelPL)}`],['Waktu',v(r.wktPL)],['Acara','Pemeriksaan Lapangan Bersama'],['Tempat',kj(r)]])}
+  <p>Demikian undangan ini kami sampaikan untuk ditindaklanjuti sesuai jadwal yang sudah ditetapkan. Terima kasih.</p>${ptk(r)}`,
+ bahplb:r=>`${kopI()}${ctr('BERITA ACARA HASIL PEMERIKSAAN LAPANGAN BERSAMA (BAHPLB)')}<div class="no">NOMOR : ${noA('BAHPLB',r.tglBAHPLB,r)}</div>
+  <p>Pada ${pd(r.tglPelPL)}, bertempat di Kantor ${v(r.dinas)} telah dilaksanakan Hasil Pembahasan Pemeriksaan Lapangan terhadap pekerjaan ${kj(r)} Berdasarkan ${refs(r)}, yang dihadiri oleh:</p>
+  <div>1. Pejabat Penandatangan Kontrak</div><div>2. Tenaga Teknis Pekerjaan Konstruksi</div><div>3. Konsultan Pengawas</div><div>4. Penyedia</div>
+  <p>Hasil Pemeriksaan lapangan adalah sebagai berikut:</p>
+  <div>a. <b><i>${v(r.hasilPL)}</i></b> perubahan volume pekerjaan dilapangan,</div><div>b. Draft Justifikasi Teknis Terlampir,</div><div>c. Perhitungan / Back Up Data pekerjaan terlampir.</div>
+  <p>Berdasarkan Pemeriksaan Lapangan tersebut maka ;</p>
+  <p>- Tetap mengacu pada Dokumen ${refs(r)}.</p>
+  <p>- Harus dilakukan analisa dan perhitungan kebutuhan pekerjaan oleh Penyedia dan Konsultan pengawas dalam bentuk <i>Kajian Pertimbangan Teknis</i> sebagai dasar untuk melakukan pekerjaan tambah kurang (CCO).</p>
+  <p>Demikian Berita acara Hasil Pemeriksaan Lapangan ini dibuat untuk dapat dipergunakan sebagaimana mestinya.</p>${tbl4(r)}`,
+ lhplb:r=>`<p style="text-align:center"><b>${up(r._i.baris1)}<br>${up(r._i.baris2)}<br>PROGRAM ${up(r._i.program)}<br>TAHUN ANGGARAN ${y}</b></p>${ctr('LAPORAN HASIL PEMERIKSAAN LAPANGAN BERSAMA')}
+  ${kv([['NAMA PEKERJAAN',kj(r)],['LOKASI',`<i>${v(r.lokasi)}</i>`],['NO & TGL KONTRAK',`${SPKn(r)}, tanggal ${fd(r.tglSPK)}`],['NO & TGL SPMK',`${SPMKn(r)}, tanggal ${fd(r.tglSPMK)}`],['WAKTU PELAKSANAAN',hkW(r)],['NILAI KONTRAK',`${rpd(r.nego).toUpperCase()} Termasuk Ppn.`]])}
+  <p>Berdasarkan hasil pemeriksaan lapangan bersama, diperoleh hasil penambahan dan pengurangan item atau volume pekerjaan, yang dimana hal tersebut dituangkan ke dalam Draft Justifikasi Teknis <b>(Terlampir)</b> ${kj(r)}.</p>
+  <p>Demikian Laporan hasil pemeriksaan lapangan bersama ini dibuat untuk dipergunakan sebagaimana mestinya.</p>${tbl4(r)}`,
+ pkpt:r=>`${kopP(r._p)}<p style="text-align:right">${v(r.kab)}, ${fd(r.tglPKPT)}</p>${sur([['Nomor',noPKPT(r)],['Lampiran','1 (satu) berkas'],['Perihal','<i>Permohonan Pembahasan Kajian Pertimbangan Teknis</i>']],`Kepada Yth,<br><b>PEJABAT PENANDATANGAN KONTRAK</b><br>Di - ${up(r.kota)}`)}
+  <p>Dengan hormat,</p><p>Berdasarkan Berita Acara Hasil Pemeriksaan Lapangan Nomor : ${noA('BAHPLB',r.tglBAHPLB,r)}, tanggal ${fd(r.tglBAHPLB)} untuk pelaksanaan pekerjaan :</p>${kv(kontrakRows(r))}
+  <p>Bersama ini kami sampaikan hal – hal sebagai berikut;</p><div>1. Terdapat perubahan volume pekerjaan ( Pekerjaan Tambah Kurang );</div>
+  <div>2. Gambaran perubahan dan usulan sesuai penanganannya yang dituangkan dalam Kajian Pertimbangan Teknis beserta lampirannya seperti foto pendukung, sketsa perubahan, balance budget, shop drawing dan Time Schedulle perubahan.</div>
+  <p>Demikian permohonan pembahasan Kajian Pertimbangan Teknis ini kami sampaikan atas perhatiannya kami ucapkan terima kasih.</p>${hm(r)}${tem([`Konsultan Pengawas ${v(r.pengawas)} sebagai laporan`,'Arsip'])}`,
+ ukpt:r=>`${kopI()}<p style="text-align:right">${v(r.kota)}, ${fd(r.tglUndPKPT)}</p>${sur([['Nomor',noA('UND.PKPT',r.tglUndPKPT,r)],['Sifat','Penting'],['Lampiran','1 (satu) berkas'],['Perihal','<i>Undangan Pembahasan Kajian Pertimbangan Teknis Tambah Kurang/ Contract Change Order (CCO).</i>']],kpdTim(r))}
+  <p>Berdasarkan Surat dari Penyedia <b>${v(r.pt)}</b> Nomor : ${noPKPT(r)}, tanggal ${fd(r.tglPKPT)}, dengan ini kami mengundang saudara untuk melakukan pembahasan Kajian Pertimbangan Teknis Pekerjaan Tambah Kurang terhadap Pekerjaan ${kj(r)}, pada ;</p>
+  ${kv([['Hari/ Tanggal',`${hr(r.tglBAHPKPT)}, ${fd(r.tglBAHPKPT)}`],['Waktu',v(r.wktPKPT)],['Acara','Pembahasan Kajian Pertimbangan Teknis Pekerjaan <i>Tambah Kurang/</i> Contract Change Order (CCO)'],['Tempat',`${v(r.dinas)}<br>${v(r.tempat)}`]])}
+  <p>Demikian undangan ini disampaikan untuk ditindaklanjuti sesuai jadwal yang sudah ditetapkan. Terima kasih.</p>${ptk(r)}${tem([`${v(r.kabid)} (Selaku Kuasa Pengguna Anggaran), sebagai laporan`,'Arsip.'])}`,
+ bakpt:r=>`${kopI()}${ctr('BERITA ACARA HASIL PEMBAHASAN','KAJIAN PERTIMBANGAN TEKNIS PEKERJAAN TAMBAH KURANG')}<div class="no">NOMOR : ${noA('BAHPKPT',r.tglBAHPKPT,r)}</div>
+  <p>Pada ${pd(r.tglBAHPKPT)}, bertempat di Kantor ${v(r.dinas)} telah dilaksanakan Pembahasan Kajian Pertimbangan Teknis Tambah Kurang untuk pekerjaan ${kj(r)}, yang dilaksanakan oleh :</p>${org(r)}
+  <p>Dengan ini menjelaskan, bahwa :</p>${kv([['Nama Kegiatan',v(r.kegiatan)],['Nama Pekerjaan',v(r.pekerjaan)],['Lokasi',v(r.lokasi)],['Penyedia',v(r.pt)],['Nilai Kontrak',rpd(r.nego)],['Waktu Pelaksanaan',hkW(r)],['No & Tgl SPK',`${SPKn(r)}, tanggal ${fd(r.tglSPK)}`],['No & tgl SPMK',`${SPMKn(r)}, tanggal ${fd(r.tglSPMK)}`]])}
+  <p>Dari Hasil Pembahasan Pekerjaan Tambah Kurang/ Contract Change Order (CCO), disepakati hal - hal sebagai berikut :</p>
+  <div>1. Perubahan-perubahan tersebut akan diperhitungkan sebagai pekerjaan tambah kurang.</div><div>2. Akibat perubahan pekerjaan tersebut dinyatakan tidak menambah atau mengurangi biaya Kontrak Kerja yang sudah disepakati sebelumnya.</div>
+  <div>3. Akibat perubahan pekerjaan tersebut dinyatakan tidak menambah atau mengurangi waktu Kontrak Kerja yang sudah disepakati sebelumnya.</div><div>4. Menyetujui Kajian Pertimbangan Teknis yang dibuat oleh Penyedia.</div>
+  <p><b>Kesimpulan dan Rekomendasi</b></p>
+  <p>Dengan memperhatikan kondisi dan permasalahan sesuai Kajian Pertimbangan Teknis dan untuk tercapainya hasil pekerjaan yang optimal secara teknis diperlukan <i>Tambah Kurang/ Contract Change Order</i> (CCO) dengan <b><i>tidak merubah nilai kontrak</i></b> dan <b><i>tidak merubah</i></b> waktu pelaksanaan. (<i>Balance Budget</i> terlampir)</p>
+  <p>Demikian Berita Acara Pembahasan Pekerjaan Tambah Kurang/ Contract Change Order (CCO) ini dibuat dan ditandatangani pada tanggal tersebut diatas untuk dipergunakan sebagaimana mestinya.</p>${tbl4(r)}`,
+ lhpp:r=>`${kopI()}<p style="text-align:right">${v(r.kota)}, ${fd(r.tglLHPP)}</p>${sur([['Nomor',noA('UND.LHPP',r.tglLHPP,r)],['Sifat','-'],['Lampiran','-'],['Perihal','<i>Laporan Hasil Pembahasan Pekerjaan Tambah Kurang (CCO)</i>']],`Kepada Yth.<br><b>PEJABAT PENANDATANGAN KONTRAK</b><br>Di ${v(r.kota)}`)}
+  <p>Berdasarkan Berita Acara Hasil Pembahasan Kajian Pertimbangan Teknis Pekerjaan Tambah Kurang / Contract Change Order (CCO) Nomor : ${noA('BAHPKPT',r.tglBAHPKPT,r)}, tanggal ${fd(r.tglBAHPKPT)} untuk Pekerjaan ${kj(r)}, bersama ini kami sampaikan bahwa ;</p>
+  <div>1. Penyedia ${v(r.pt)}, Konsultan Pengawas ${v(r.pengawas)} dan Tenaga Teknis Pekerjaan Konstruksi telah melakukan pembahasan Pekerjaan <i>Tambah Kurang</i>.</div>
+  <div>2. Dari Hasil Pemeriksaan Lapangan terdapat perubahan Rencana Anggaran Biaya (RAB) pada Surat Perintah Kerja (Terlampir).</div><div>3. Sehubungan hal tersebut di atas, maka perlu ditindaklanjuti dengan Addendum Surat Perintah/ Kontrak.</div>
+  <p>Demikian surat Laporan Hasil Pembahasan Kajian Pertimbangan Teknis Pekerjaan Tambah Kurang/ Contract Change Order (CCO) ini kami sampaikan, untuk dapat dipergunakan sebagai bahan untuk dibuatkan Addendum Surat Perintah Kerja.</p>
+  <div class="ttd"><div></div><div>TENAGA TEKNIS PEKERJAAN KONSTRUKSI<br><br><br><br><b><u>${v(r.tt)}</u></b><br>NIP. ${v(r.nipTt)}</div></div>${tem([`${v(r.kabid)} (Selaku Kuasa Pengguna Anggaran), sebagai laporan`,'Arsip.'])}`,
+ ppk1:r=>`${ctr('PERINTAH PERUBAHAN KONTRAK KE 1 (SATU)')}
+  ${kv([['Nomor',noA('PPK.1',r.tglPPK1,r)],['Tanggal',fd(r.tglPPK1)],['Kepada Yth',`Sdr. <b>${v(r.direktur)}</b>`],['Jabatan',`${v(r.jabatan)}, <b>${v(r.pt)}</b>`],['Alamat',v(r.alamat)],['Dari',`<b>${v(r.ppk)}</b> Selaku Pejabat Penandatangan Kontrak Pekerjaan ${kj(r)}, berdasarkan Surat Perintah Kerja Nomor : ${SPKn(r)}, tanggal ${fd(r.tglSPK)}.`]])}
+  <p>Berdasarkan Syarat-syarat Umum Kontrak nomor 20 Point a angka (1),(2) dan (3) perlu dilakukan perubahan dengan penjelasan sebagai berikut ;</p>
+  ${kv([['a. Uraian',`Dari hasil pembahasan Kajian Pertimbangan Teknis Pekerjaan <i>Tambah Kurang</i> yang dilaksanakan antara Pejabat Penandatangan Kontrak, PENYEDIA ${v(r.pt)}, Konsultan Pengawas ${v(r.pengawas)} dan Tenaga Teknis Pekerjaan Konstruksi, perlu ditindaklanjuti dengan Addendum Surat Perintah Kerja sesuai dengan kebutuhan lapangan dan design yang telah ditentukan.`],['b. Pembayaran','Sesuai dengan ketentuan yang telah ditetapkan dalam dokumen kontrak.'],['c. Nilai Kontrak','Tidak terdapat Perubahan Nilai Kontrak akibat perintah perubahan ini.'],['d. Waktu Pelaksanaan','Tidak terdapat perubahan Waktu Pelaksanaan akibat perintah perubahan ini.']])}
+  <p>Demikian Perintah Perubahan Kontrak ini dibuat untuk dilaksanakan sesuai dengan ketentuan yang telah ditetapkan dalam Dokumen Kontrak.</p>${ptk(r)}
+  ${tem([`Kepala ${v(r.dinas)} ( Selaku Pengguna Anggaran ) sebagai laporan`,`Tim Air Limbah ${v(r.dinas)} ( Selaku Pejabat Pelaksana Teknis Kegiatan ) sebagai laporan`,`Konsultan Pengawas ${v(r.pengawas)} sebagai laporan`,'Arsip'])}`,
+ cov:r=>`<p style="text-align:center"><b>PENYEDIA,<br>${v(r.pt)}</b><br>${v(r.alamat)}</p>
+  ${kv([['<b>NAMA PEKERJAAN</b>',`<b>${v(r.pekerjaan)}</b>`],['<b>LOKASI</b>',`<b>${v(r.lokasi)}</b>`],['<b>NOMOR ADDENDUM 1</b>',`<b>${noA('SPK',r.tglADD1,r)}</b>`],['<b>TANGGAL ADDENDUM 1</b>',`<b>${fd(r.tglADD1)}</b>`],['<b>NILAI KONTRAK</b>',`<b>${rpd(r.nego)},-</b>`]])}
+  ${ctr('<br>ADDENDUM KE 1 (SATU)','KONTRAK PEKERJAAN JASA KONSTRUKSI','TAHUN ANGGARAN '+y,'','BERDASARKAN','SURAT PERINTAH KERJA (SPK)','NOMOR : '+SPKn(r),'Tanggal '+fd(r.tglSPK),'',up(r._i.baris1),up(r._i.baris2))}`,
+ spk:r=>`${ctr('ADDENDUM KE 1 (SATU)','SURAT PERINTAH KERJA (SPK-ADD1)')}<div class="no">NOMOR : ${noA('SPK',r.tglADD1,r)}</div>
+  <p style="text-align:center">ANTARA<br><b>${up(r._i.baris1)}</b><br>DENGAN<br><b>${v(r.pt)}</b><br>TENTANG<br>PELAKSANAAN KEGIATAN<br><b>${v(r.pekerjaan)}</b></p>
+  <p>Pada ${pd(r.tglADD1)}, yang bertanda tangan dibawah ini :</p>
+  ${kv([['Nama',`<b>${v(r.ppk)}</b>`],['Jabatan',`Pejabat Pembuat Komitmen sesuai dengan Surat Keputusan Kepala SKPD ${v(r.skPpk)}. selanjutnya disebut <b>“Pejabat Penandatangan Kontrak”</b> dengan`],['Nama',`<b>${v(r.direktur)}</b>`],['Jabatan',`<b>${v(r.jabatan)}, ${v(r.pt)}</b>`],['Nama Perusahaan',`Berdasarkan Akte Perubahan Terakhir Nomor ${v(r._p.no_notaris)} Tanggal ${v(r._p.tgl_notaris)} Notaris ${v(r._p.notaris)}, dalam hal ini sesuai dengan ketentuan anggaran dasarnya bertindak untuk dan atas nama ${v(r.pt)} berkedudukan di ${v(r.alamat)} yang selanjutnya dalam Addendum Surat Perintah Kerja ini disebut sebagai <b><i>PENYEDIA</i></b>.`]])}
+  <p><b><i>PEJABAT PENANDATANGAN KONTRAK</i></b> dan <b><i>PENYEDIA</i></b> terlebih dahulu menerangkan bahwa :</p>
+  <div>1. Pekerjaan ${kj(r)}, tercantum di dalam Anggaran Pendapatan dan Belanja Daerah (APBD) ${v(r.kab)} Tahun Anggaran ${y}.</div>
+  <div>2. Berdasarkan Surat Perintah Kerja (SPK) Nomor : ${SPKn(r)}, tanggal ${fd(r.tglSPK)}.</div>
+  <div>3. <b><i>PEJABAT PENANDATANGAN KONTRAK</i></b> telah menerbitkan Perintah Perubahan Kontrak Ke 1 (satu) Nomor : ${noA('PPK.1',r.tglPPK1,r)}, tanggal ${fd(r.tglPPK1)} yang menetapkan bahwa <b><i>PENYEDIA</i></b> diberikan Addendum ke-1 Surat Perintah Kerja (SPK-ADD1), untuk kegiatan tercantum pada point 1 diatas.</div>
+  <div>4. Selanjutnya <b><i>PEJABAT PENANDATANGAN KONTRAK</i></b> dan <b><i>PENYEDIA</i></b> sepakat dan mengikatkan diri dalam Addendum Surat Perintah Kerja (SPK-ADD1) kesatu yang dituangkan dalam pasal-pasal sebagai berikut :</div>
+  <h3 style="text-decoration:none">Pasal 1</h3><p>Beberapa ketentuan dalam Surat Perintah Kerja Nomor: ${SPKn(r)}, tanggal ${fd(r.tglSPK)}, diubah sebagai berikut :</p>
+  <div>1. Nomor 20 poin a angka (1) menambah atau mengurangi volume yang tercantum dalam Kontrak diubah Sesuai dengan hasil yang telah dituangkan dalam Kajian Pertimbangan Teknis.</div>
+  <div>2. Nomor 20 poin a angka (2) menambah dan/atau mengurangi jenis kegiatan/pekerjaan, angka (3) mengubah spesifikasi teknis dan/atau gambar pekerjaan diubah Sesuai dengan hasil yang telah dituangkan dalam Kajian Pertimbangan Teknis.</div>
+  <h3 style="text-decoration:none">Pasal 2</h3>
+  <div>1. Addendum Surat Perintah Kerja (SPK-ADD1) ini dinyatakan sah dan mengikat Kedua Belah Pihak dan mulai berlaku pada saat Addendum Surat Perintah Kerja (SPK-ADD1) ditanda tangani oleh Kedua Belah Pihak.</div>
+  <div>2. Pasal – pasal yang tercantum dalam Surat Perintah Kerja dan Syarat-syarat Umum Kontrak antara <b><i>PEJABAT PENANDATANGAN KONTRAK</i></b> dan <b><i>PENYEDIA</i></b> masih bersifat mengikat dan berlaku kepada kedua belah pihak.</div>
+  <div>3. Addendum Surat Perintah Kerja (SPK-ADD1) ini dibuat dan ditanda tangani oleh Kedua Belah Pihak di ${v(r.kota)} dengan ketentuan peraturan perundang-undangan di Republik Indonesia dan dibuat dalam rangkap 7 (tujuh), 4 (empat) rangkap masing-masing dibubuhi dengan materai, mempunyai kekuatan hukum yang sama dan mengikat bagi para pihak, rangkap yang lain dapat diperbanyak sesuai kebutuhan tanpa dibubuhi materai dan masing-masing mempunyai kekuatan hukum yang sama dengan peruntukan sebagai berikut:</div>
+  <div>a) Rangkap ke-satu untuk PENYEDIA;</div><div>b) Rangkap ke-dua untuk Pejabat Penandatangan Kontrak;</div><div>c) Rangkap ke-tiga untuk Badan Pengelolaan Keuangan dan Aset Daerah;</div><div>d) Rangkap ke-empat untuk Inspektorat Daerah ${v(r.kab)};</div>
+  <div>e) Rangkap ke-lima untuk Bendahara Pengeluaran pada ${v(r.dinas)};</div><div>f) Rangkap ke-enam untuk Bendahara Pembantu Pengeluaran pada ${v(r.dinas)};</div><div>g) Rangkap ke-tujuh untuk Arsip.</div>
+  <p style="text-align:center"><b>PIHAK – PIHAK YANG MENGADAKAN<br>PERJANJIAN KONTRAK</b></p>
+  <div class="ttd"><div><b><i>PENYEDIA</i></b><br><i>${v(r.pt)}</i><br><br><br><br><b><u>${v(r.direktur)}</u></b><br>${v(r.jabatan)}</div><div><b><i>PEJABAT PENANDATANGAN KONTRAK</i></b><br><br><br><br><br><b><u>${v(r.ppk)}</u></b><br>NIP. ${v(r.nipPpk)}</div></div>`
+});
+function doc(){if(view!=='paket')return;const r=R();$('#paper').innerHTML=cur==='allA'?Object.keys(ADD).map(x=>T[x](r)).join('<div class="pb"></div>'):T[cur](r)}
+async function dlDoc(){
+  st('Menyiapkan file Word…');
+  const c=$('#paper').cloneNode(true);
+  for(const im of [...c.querySelectorAll('img')]){try{const b=await (await fetch(im.src)).blob();im.src=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)});im.removeAttribute('style');im.width=90}catch(e){im.remove()}}
+  c.querySelectorAll('.ttd,.kop').forEach(el=>{const t=document.createElement('table');const kp=el.classList.contains('kop');t.style.cssText='width:100%;'+(kp?'border-bottom:3px double #000;margin-bottom:12px':'margin-top:24px');const tr=t.insertRow();[...el.children].forEach(ch=>{const td=tr.insertCell();td.style.cssText='text-align:center;vertical-align:middle';if(ch.tagName==='IMG'){td.style.width='95px';td.appendChild(ch)}else td.innerHTML=ch.innerHTML});el.replaceWith(t)});
+  c.querySelectorAll('.pb').forEach(e=>e.setAttribute('style','page-break-before:always'));
+  const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:2cm}body{font:12pt "Times New Roman"}p{text-align:justify;margin:6pt 0}h3{text-align:center;font-size:13pt}.no{text-align:center}td{vertical-align:top}.bd{border-collapse:collapse;width:100%}.bd td,.bd th{border:1px solid #000;padding:4pt}</style></head><body>${c.innerHTML}</body></html>`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',h],{type:'application/msword'}));a.download=`${cur}-${y}.doc`;a.click();st('File diunduh.');
+}
 
 // ---------- perusahaan & instansi ----------
 const fm=(F,dis)=>F.map(([c,l,t])=>`<label class="${t?'w':''}">${l}${t?`<textarea rows="3" ${dis} data-k="${c}" oninput="W[this.dataset.k]=this.value">${esc(W[c]??'')}</textarea>`:`<input ${dis} data-k="${c}" value="${esc(W[c]??'')}" oninput="W[this.dataset.k]=this.value">`}</label>`).join('');
@@ -223,10 +352,10 @@ const pick=id=>{W={...pers.find(p=>p.id===id)};render()};
 async function sv(kind){const ok=await saveW(kind);render();if(ok)st('Tersimpan ✓')}
 async function saveW(kind){
   const t=kind==='per'?'perusahaan':'instansi';if(kind==='per'&&!W.nama){st('Nama perusahaan wajib diisi');return false}
-  const o={...W};delete o.id;delete o.tim_id;
+  const o={...W};delete o.id;delete o.tim_id;if(kind==='inst'){o.extra={};XK.forEach(x=>{if(x in o){o.extra[x]=o[x];delete o[x]}})}
   const res=W.id?await SB.from(t).update(o).eq('id',W.id).select().single():await SB.from(t).insert({...o,tim_id:mem.tim_id}).select().single();
   if(res.error){st(res.error.message);return false}
-  W={...res.data};
+  W=flat(res.data);
   if(kind==='per'){const i=pers.findIndex(p=>p.id===W.id);if(i<0)pers.push(W);else pers[i]=W;pers.sort((a,b)=>a.nama.localeCompare(b.nama))}else inst=W;
   return true;
 }
