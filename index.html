@@ -145,9 +145,9 @@ const btns=o=>Object.entries(o).map(([a,b])=>`<button class="btn ${a===cur?'p':'
 function vPaket(m){
   const r=row(),d=r?.data||{},dis=can()?'':'disabled';
   m.innerHTML=`<div class="strip">${YEARS.map(Y=>`<button class="chip ${Y===y?'on':''}" onclick="sy(${Y})">${Y}${pak.some(p=>p.tahun===Y&&Object.keys(p.data||{}).length)?' •':''}</button>`).join('')}</div>
-<div class="row">${Object.entries(KEG).map(([a,b])=>`<button class="tab ${a===k?'on':''}" onclick="sk('${a}')">${b}</button>`).join('')}</div>
+<div class="row">${Object.entries(KEG).map(([a,b])=>`<button class="tab ${a===k?'on':''}" onclick="sk('${a}')">${b}${pak.some(p=>p.tahun===y&&p.kegiatan===a&&Object.keys(p.data||{}).length)?' •':''}</button>`).join('')}</div>
 <div class="card"><div class="row"><label style="flex:1;min-width:240px">Perusahaan penyedia<select ${dis} onchange="pSel(this.value)"><option value="">— pilih —</option>${pers.map(p=>`<option value="${p.id}" ${p.id===r?.perusahaan_id?'selected':''}>${esc(p.nama)}</option>`).join('')}</select></label>
-${can()?`<label class="btn">Impor master .xlsx<input type="file" accept=".xlsx" hidden onchange="impX(this)"></label>${y>YEARS[0]?`<button class="btn" onclick="cpPrev()">Salin dari ${y-1}</button>`:''}`:''}</div>
+${can()?`<button class="btn" onclick="tarik()">Isi dari kegiatan lain</button><label class="btn">Impor master .xlsx<input type="file" accept=".xlsx" hidden onchange="impX(this)"></label>${y>YEARS[0]?`<button class="btn" onclick="cpPrev()">Salin dari ${y-1}</button>`:''}`:''}</div>
 <div id="st" class="st"></div>
 <div id="form">${P.filter(f=>!f[4]||k==='fisik').map(f=>`<label class="${f[3]?'w':''}">${f[1]}<input ${dis} type="${f[2]||'text'}" ${f[2]==='number'?'step="0.01"':''} data-k="${f[0]}" value="${esc(d[f[0]]??'')}" placeholder="${esc(DEF[f[0]]??'')}" oninput="pIn(this)"></label>`).join('')}</div></div>
 <div class="card"><h2>Pengadaan &amp; serah terima</h2><div class="row">${btns(DOCS)}</div><h2>Addendum 1</h2><div class="row">${btns(ADD)}<button class="btn ${cur==='allA'?'p':''}" onclick="sd('allA')">Semua addendum 1</button></div>
@@ -168,6 +168,21 @@ async function savePak(r){
     if(!n){st('Data sudah diubah orang lain. Muat ulang halaman (F5) lalu ulangi.');return}
     const{_busy,...rest}=n;Object.assign(r,rest);st('Tersimpan ✓');
   }finally{r._busy=0}
+}
+const SHARED=['kab','sub','pekerjaan','lokasi','kegiatan'];
+function tarik(){
+  const r=ensure(),oth=Object.keys(KEG).filter(x=>x!==k).map(x=>pak.find(p=>p.tahun===y&&p.kegiatan===x)).filter(Boolean);
+  if(!oth.length){st('Belum ada data kegiatan lain di tahun '+y);return}
+  const got=[];const put=(f,val)=>{if(val!==undefined&&val!==''&&val!==null&&r.data[f]===undefined){r.data[f]=val;got.push(f)}};
+  oth.forEach(o=>SHARED.forEach(f=>put(f,o.data[f])));
+  if(k==='fisik'){
+    const pc=kg=>{const o=pak.find(p=>p.tahun===y&&p.kegiatan===kg);return pers.find(x=>x.id===o?.perusahaan_id)};
+    const a=pc('perencanaan'),b=pc('pengawasan');
+    if(a){put('perencana',a.nama);put('dirPerencana',a.direktur)}
+    if(b){put('pengawas',b.nama);put('tlPengawas',b.direktur);put('jabPengawas',b.jabatan)}
+  }
+  if(!got.length){st('Tidak ada isian kosong yang bisa diisi dari kegiatan lain.');return}
+  savePak(r).then(()=>{render();st(`Terisi ${got.length} isian dari kegiatan lain tahun ${y}. Periksa kembali.`)});
 }
 async function cpPrev(){
   const s=pak.find(p=>p.tahun===y-1&&p.kegiatan===k);if(!s){st('Belum ada data '+(y-1));return}
